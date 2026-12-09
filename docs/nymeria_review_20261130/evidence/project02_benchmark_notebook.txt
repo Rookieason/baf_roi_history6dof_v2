@@ -1,0 +1,195 @@
+Remote notebook: /home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/04_Compare_Head_Forecasts.ipynb
+
+MARKDOWN
+# 04. Benchmark the frozen forecasts on outside-motion test viewers
+
+Evaluate the choice saved by notebook 03 on all eligible outside-motion test decisions under the configured evaluation sampling. The default stride is one with no window cap. All variants use the same paired decisions. Each viewer contributes the mean of their recording scores; the five horizons have equal weight.
+
+The combined score is `position_mm / 100 + rotation_deg / 15`. The report records the test split, motion partition and frozen cut-table fingerprint. Notebook 06 later applies the exported model inside the replay cuts.
+
+CODE
+import pandas as pd
+from IPython.display import display
+from nymeria02.project import open_project
+from stream_pose.workflow import benchmark, load_selection
+
+project = open_project()
+lead_dir, fit_dir, selection = load_selection(project)
+test_dir = benchmark(project)
+primary, body = selection["primary_variant"], selection["body_candidate"]
+print("Test report", test_dir)
+print("Locked primary", primary, "| locked body candidate", body)
+display(pd.read_csv(test_dir / "support.csv"))
+overall = pd.read_csv(test_dir / "overall.csv")
+overall["primary"] = overall.variant.eq(primary)
+overall["body_candidate"] = overall.variant.eq(body)
+cols = ["variant", "primary", "body_candidate", "position_mm", "rotation_deg", "pose_score_03",
+        "viewers_lower_score_vs_hmd_adapter", "participants"]
+display(overall.sort_values("pose_score_03")[cols].round(6))
+
+SAVED TEXT OUTPUT
+Full head pose · test: 100%|#########################9| 182217/182685 [00:40<00:00, 4649.78window/s]
+Test report /home/tonic/Projects/NSTC/EXTRA-DISC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test
+Locked primary body_no_corr | locked body candidate body_no_corr
+
+   eligible_windows  windows  excluded_windows  input_excluded_windows  \
+0            182685   182685                 0                       0   
+
+   prediction_excluded_windows  sessions  participants  
+0                            0         9             8  
+           variant  primary  body_candidate  position_mm  rotation_deg  \
+6     body_no_corr     True            True     8.599282      2.040856   
+7        body_full    False           False     8.631880      2.040134   
+4       upper_only    False           False     8.641299      2.042548   
+5       lower_only    False           False     8.818976      2.053206   
+3        head_only    False           False     8.857601      2.056504   
+1   hmd_correction    False           False     9.106465      2.063019   
+2  body_correction    False           False    10.203260      2.177578   
+0      hmd_adapter    False           False    11.089260      2.352426   
+
+   pose_score_03  viewers_lower_score_vs_hmd_adapter  participants  
+6       0.222050                                   8             8  
+7       0.222328                                   8             8  
+4       0.222583                                   8             8  
+5       0.225070                                   8             8  
+3       0.225676                                   8             8  
+1       0.228599                                   8             8  
+2       0.247204                                   8             8  
+0       0.267721                                   0             8  
+
+MARKDOWN
+### What did body motion add?
+
+A paired difference subtracts reference error from candidate error. Negative values favor the candidate. Compare the body candidate with `hmd_adapter` to measure the total improvement and with `head_only` to measure the incremental body contribution. `body_full` versus `body_no_corr` isolates the explicit lagged correlation features. Upper-only and lower-only controls show how the two anatomical regions compare.
+
+CODE
+paired = pd.read_csv(test_dir / "paired_overall.csv")
+contrasts = [
+    (primary, "hmd_adapter"), (body, "hmd_adapter"), (body, "head_only"),
+    (body, "hmd_correction"), (body, "body_correction"), (body, "upper_only"),
+    (body, "lower_only"), ("upper_only", "head_only"), ("lower_only", "head_only"),
+    ("body_full", "body_no_corr"),
+]
+# The primary and body candidate may name the same model. A self-comparison carries no delta.
+requested = pd.DataFrame(contrasts, columns=["variant", "reference"]).drop_duplicates()
+requested = requested[requested.variant != requested.reference]
+summary = requested.merge(paired, on=["variant", "reference"], validate="one_to_one")
+assert len(summary) == len(requested)
+cols = ["variant", "reference", "delta_position_mm", "delta_rotation_deg", "delta_pose_score_03",
+        "viewers_lower_position", "viewers_lower_rotation", "viewers_lower_score", "participants"]
+display(summary[cols].round(6))
+
+SAVED TEXT OUTPUT
+        variant        reference  delta_position_mm  delta_rotation_deg  \
+0  body_no_corr      hmd_adapter          -2.489979           -0.311570   
+1  body_no_corr        head_only          -0.258319           -0.015647   
+2  body_no_corr   hmd_correction          -0.507183           -0.022162   
+3  body_no_corr  body_correction          -1.603978           -0.136721   
+4  body_no_corr       upper_only          -0.042017           -0.001692   
+5  body_no_corr       lower_only          -0.219695           -0.012350   
+6    upper_only        head_only          -0.216302           -0.013956   
+7    lower_only        head_only          -0.038624           -0.003297   
+8     body_full     body_no_corr           0.032599           -0.000723   
+
+   delta_pose_score_03  viewers_lower_position  viewers_lower_rotation  \
+0            -0.045671                       8                       8   
+1            -0.003626                       8                       7   
+2            -0.006549                       8                       6   
+3            -0.025155                       8                       7   
+4            -0.000533                       7                       7   
+5            -0.003020                       8                       7   
+6            -0.003093                       8                       7   
+7            -0.000606                       4                       5   
+8             0.000278                       1                       1   
+
+   viewers_lower_score  participants  
+0                    8             8  
+1                    8             8  
+2                    8             8  
+3                    8             8  
+4                    6             8  
+5                    8             8  
+6                    8             8  
+7                    6             8  
+8                    0             8  
+
+CODE
+horizons = pd.read_csv(test_dir / "paired_cohort_horizon.csv")
+by_lead = horizons[horizons.variant.eq(body) & horizons.reference.isin(["hmd_adapter", "head_only"])]
+print("Validation-selected body candidate by horizon")
+display(by_lead.sort_values(["reference", "horizon_ms"])[
+    ["reference", "horizon_ms", "windows", "delta_position_mm", "delta_rotation_deg",
+     "delta_pose_score_03", "viewers_lower_score", "participants"]].round(6))
+
+people = pd.read_csv(test_dir / "paired_participant_overall.csv")
+individual = people[people.variant.eq(body) & people.reference.isin(["hmd_adapter", "head_only"])]
+print("Paired changes for individual test viewers")
+display(individual.sort_values(["participant_id", "reference"])[
+    ["participant_id", "reference", "windows", "delta_position_mm", "delta_rotation_deg",
+     "delta_pose_score_03"]].round(6))
+print("Shareable test report", test_dir / "Project02_test_results.zip")
+
+SAVED TEXT OUTPUT
+Validation-selected body candidate by horizon
+
+       reference  horizon_ms  windows  delta_position_mm  delta_rotation_deg  \
+213    head_only          40   182685          -0.015021           -0.000761   
+220    head_only          80   182685          -0.079783           -0.006014   
+227    head_only         120   182685          -0.162388           -0.015032   
+234    head_only         160   182685          -0.427377           -0.022283   
+241    head_only         200   182685          -0.607025           -0.034147   
+210  hmd_adapter          40   182685          -1.111859           -0.145704   
+217  hmd_adapter          80   182685          -1.926408           -0.258549   
+224  hmd_adapter         120   182685          -2.670555           -0.352237   
+231  hmd_adapter         160   182685          -3.070058           -0.387148   
+238  hmd_adapter         200   182685          -3.671012           -0.414213   
+
+     delta_pose_score_03  viewers_lower_score  participants  
+213            -0.000201                    6             8  
+220            -0.001199                    8             8  
+227            -0.002626                    8             8  
+234            -0.005759                    8             8  
+241            -0.008347                    8             8  
+210            -0.020832                    8             8  
+217            -0.036501                    8             8  
+224            -0.050188                    8             8  
+231            -0.056510                    8             8  
+238            -0.064324                    8             8  
+Paired changes for individual test viewers
+
+                         participant_id    reference  windows  \
+213     nymeria_fake_name::amy_crawford    head_only    20264   
+210     nymeria_fake_name::amy_crawford  hmd_adapter    20264   
+157    nymeria_fake_name::anthony_perez    head_only    18337   
+154    nymeria_fake_name::anthony_perez  hmd_adapter    18337   
+325      nymeria_fake_name::joshua_rice    head_only    20744   
+322      nymeria_fake_name::joshua_rice  hmd_adapter    20744   
+437  nymeria_fake_name::kenneth_fischer    head_only    42392   
+434  nymeria_fake_name::kenneth_fischer  hmd_adapter    42392   
+269      nymeria_fake_name::kyle_parker    head_only    20597   
+266      nymeria_fake_name::kyle_parker  hmd_adapter    20597   
+101   nymeria_fake_name::morgan_terrell    head_only    20882   
+98    nymeria_fake_name::morgan_terrell  hmd_adapter    20882   
+381    nymeria_fake_name::paul_arellano    head_only    21027   
+378    nymeria_fake_name::paul_arellano  hmd_adapter    21027   
+45      nymeria_fake_name::sherri_scott    head_only    18442   
+42      nymeria_fake_name::sherri_scott  hmd_adapter    18442   
+
+     delta_position_mm  delta_rotation_deg  delta_pose_score_03  
+213          -0.515155           -0.014087            -0.006091  
+210          -5.963103           -0.331855            -0.081755  
+157          -0.483978           -0.018615            -0.006081  
+154          -2.671392           -0.268108            -0.044588  
+325          -0.250039           -0.011855            -0.003291  
+322          -2.520086           -0.249882            -0.041860  
+437          -0.266006            0.003493            -0.002427  
+434          -1.300351           -0.148595            -0.022910  
+269          -0.245827           -0.044063            -0.005396  
+266          -2.146381           -0.546425            -0.057892  
+101          -0.044382           -0.017135            -0.001586  
+98           -1.515009           -0.396895            -0.041610  
+381          -0.058656           -0.004235            -0.000869  
+378          -2.140120           -0.186380            -0.033827  
+45           -0.202509           -0.018683            -0.003271  
+42           -1.663386           -0.364420            -0.040929  
+Shareable test report /home/tonic/Projects/NSTC/EXTRA-DISC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/Project02_test_results.zip

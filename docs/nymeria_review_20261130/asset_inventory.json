@@ -1,0 +1,136 @@
+﻿{
+  "download_root": "/home/tonic/Projects/NSTC/EXTRA-DISC/Jupyter/Adin/NYMERIA/DataPreparation/Nymeria_Streaming_Synthetic/download",
+  "sequence_directories": 32,
+  "assets": {
+    "eye_gaze": {
+      "count": 0,
+      "path": "recording_head/mps/eye_gaze/general_eye_gaze.csv"
+    },
+    "personalized_gaze": {
+      "count": 0,
+      "path": "recording_head/mps/eye_gaze/personalized_eye_gaze.csv"
+    },
+    "narration": {
+      "count": 0,
+      "path": "narration/motion_narration.csv"
+    },
+    "atomic_action": {
+      "count": 0,
+      "path": "narration/atomic_action.csv"
+    },
+    "objects": {
+      "count": 0,
+      "path": "objects/boxy/3dbb.csv"
+    },
+    "preview": {
+      "count": 32,
+      "path": "preview_rgb.mp4"
+    },
+    "head": {
+      "count": 32,
+      "path": "recording_head/mps/slam/closed_loop_trajectory.csv"
+    },
+    "xsens": {
+      "count": 32,
+      "path": "body/xdata.npz"
+    }
+  },
+  "activity_metadata": {
+    "20230609_s1_heather_becker_act3_8le2tb": {
+      "activity_summarization": true
+    },
+    "20230620_s1_alison_carter_act3_8fqa3z": {
+      "activity_summarization": true
+    },
+    "20230621_s1_kevin_davis_act1_bn89qe": {
+      "activity_summarization": true
+    },
+    "20230623_s0_erin_mccormick_act4_bi2mh1": {
+      "activity_summarization": true
+    },
+    "20230628_s1_hayley_little_act4_0sndzh": {
+      "activity_summarization": true
+    },
+    "20230630_s1_linda_coleman_act4_3yy1gt": {
+      "activity_summarization": true
+    },
+    "20230815_s1_lisa_colon_act2_2hyzau": {
+      "activity_summarization": true
+    },
+    "20231031_s1_eric_dickerson_act2_4si35n": {
+      "activity_summarization": true
+    },
+    "20231206_s0_david_morgan_act6_d2lv7e": {
+      "activity_summarization": false
+    },
+    "20231212_s0_paul_arellano_act6_nlixhz": {
+      "activity_summarization": false
+    },
+    "20231213_s0_shawn_wright_act3_xl2fel": {
+      "activity_summarization": false
+    },
+    "20231219_s0_randall_love_act2_nwllyf": {
+      "activity_summarization": false
+    },
+    "20231219_s1_erica_lee_act6_ky4pxw": {
+      "activity_summarization": false
+    },
+    "20231221_s1_edward_contreras_act1_zfbwwy": {
+      "activity_summarization": false
+    },
+    "20231222_s0_denise_carter_act3_3itytl": {
+      "activity_summarization": false
+    },
+    "20231222_s1_kenneth_fischer_act0_og02e0": {
+      "activity_summarization": false
+    },
+    "20231222_s1_kenneth_fischer_act5_osievi": {
+      "activity_summarization": false
+    },
+    "20230706_s0_breanna_reese_act0_cfg468": {
+      "activity_summarization": true
+    },
+    "20230703_s0_tommy_ayala_act0_c07rbi": {
+      "activity_summarization": true
+    },
+    "20230711_s0_frederick_young_act3_q30n7j": {
+      "activity_summarization": true
+    },
+    "20230711_s1_maria_duran_act1_8ighm1": {
+      "activity_summarization": true
+    },
+    "20230707_s0_anthony_perez_act0_wghngx": {
+      "activity_summarization": true
+    },
+    "20230706_s1_morgan_terrell_act2_n6v78a": {
+      "activity_summarization": true
+    },
+    "20230822_s0_kyle_parker_act3_eetg21": {
+      "activity_summarization": true
+    },
+    "20230814_s0_leah_gaines_act3_sbpqjr": {
+      "activity_summarization": true
+    },
+    "20230821_s1_william_wilson_act1_mub6g0": {
+      "activity_summarization": true
+    },
+    "20230711_s1_maria_duran_act3_j2euoh": {
+      "activity_summarization": true
+    },
+    "20230710_s0_barbara_norman_act3_1k3m8k": {
+      "activity_summarization": true
+    },
+    "20230622_s1_sherri_scott_act2_9y4er8": {
+      "activity_summarization": true
+    },
+    "20230623_s1_joshua_thompson_act3_scvhws": {
+      "activity_summarization": true
+    },
+    "20230713_s1_amy_crawford_act3_n0g94j": {
+      "activity_summarization": true
+    },
+    "20230822_s1_joshua_rice_act2_x4nxo7": {
+      "activity_summarization": true
+    }
+  }
+}

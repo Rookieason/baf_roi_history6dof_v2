@@ -9,3 +9,13 @@ Code/
 .venv/
 tonic_nstc_csi_20261031/
 baf_roi_eval_*/
+
+# Generated research artifacts (kept on tonic_lab under EXTRA-DISC/Eason).
+*.pdf
+*.png
+*.csv
+*.npz
+*.npy
+*.log
+*.mp4
+*.jpg

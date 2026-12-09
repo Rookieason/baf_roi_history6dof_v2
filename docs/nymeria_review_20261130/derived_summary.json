@@ -1,0 +1,82 @@
+{
+  "comparison": "same residual method with different observed feature blocks",
+  "test_participants": 8,
+  "test_sessions": 9,
+  "test_overlapping_windows": 182685,
+  "aggregation": "equal recordings within viewer, equal viewers, equal five horizons",
+  "models": [
+    {
+      "variant": "hmd_adapter",
+      "position_mm": 11.08926013585988,
+      "rotation_deg": 2.3524262732597743,
+      "pose_score_03": 0.2677210195759171,
+      "position_mm_reduction_pct_vs_head_only": -25.194853911305938,
+      "rotation_deg_reduction_pct_vs_head_only": -14.3895981202117,
+      "pose_score_03_reduction_pct_vs_head_only": -18.630568987619878
+    },
+    {
+      "variant": "hmd_correction",
+      "position_mm": 9.10646498957533,
+      "rotation_deg": 2.0630185486121144,
+      "pose_score_03": 0.22859921980322756,
+      "position_mm_reduction_pct_vs_head_only": -2.8096139914298712,
+      "rotation_deg_reduction_pct_vs_head_only": -0.31679435516254184,
+      "pose_score_03_reduction_pct_vs_head_only": -1.2952048305375108
+    },
+    {
+      "variant": "body_correction",
+      "position_mm": 10.203260083706706,
+      "rotation_deg": 2.1775777413477115,
+      "pose_score_03": 0.24720445026024784,
+      "position_mm_reduction_pct_vs_head_only": -15.192144466693836,
+      "rotation_deg_reduction_pct_vs_head_only": -5.887374894480368,
+      "pose_score_03_reduction_pct_vs_head_only": -9.539417700929032
+    },
+    {
+      "variant": "head_only",
+      "position_mm": 8.857600603708557,
+      "rotation_deg": 2.0565036611000385,
+      "pose_score_03": 0.22567625011042144,
+      "position_mm_reduction_pct_vs_head_only": 0.0,
+      "rotation_deg_reduction_pct_vs_head_only": 0.0,
+      "pose_score_03_reduction_pct_vs_head_only": 0.0
+    },
+    {
+      "variant": "upper_only",
+      "position_mm": 8.641298762678474,
+      "rotation_deg": 2.0425478265837014,
+      "pose_score_03": 0.22258284273236487,
+      "position_mm_reduction_pct_vs_head_only": 2.4419913553058614,
+      "rotation_deg_reduction_pct_vs_head_only": 0.678619483170384,
+      "pose_score_03_reduction_pct_vs_head_only": 1.370727923980919
+    },
+    {
+      "variant": "lower_only",
+      "position_mm": 8.818976163845111,
+      "rotation_deg": 2.053206424326584,
+      "pose_score_03": 0.22507018992689004,
+      "position_mm_reduction_pct_vs_head_only": 0.43605984951810006,
+      "rotation_deg_reduction_pct_vs_head_only": 0.16033216161116526,
+      "pose_score_03_reduction_pct_vs_head_only": 0.2685529306849399
+    },
+    {
+      "variant": "body_no_corr",
+      "position_mm": 8.599281611071525,
+      "rotation_deg": 2.0408563018338346,
+      "pose_score_03": 0.22204990289963758,
+      "position_mm_reduction_pct_vs_head_only": 2.916354035300217,
+      "rotation_deg_reduction_pct_vs_head_only": 0.7608719382407481,
+      "pose_score_03_reduction_pct_vs_head_only": 1.60688030265016
+    },
+    {
+      "variant": "body_full",
+      "position_mm": 8.63188013861079,
+      "rotation_deg": 2.0401336502183955,
+      "pose_score_03": 0.22232771140066757,
+      "position_mm_reduction_pct_vs_head_only": 2.5483251638514948,
+      "rotation_deg_reduction_pct_vs_head_only": 0.7960117548677981,
+      "pose_score_03_reduction_pct_vs_head_only": 1.4837798430785143
+    }
+  ],
+  "verified_test_report_hashes": 6
+}

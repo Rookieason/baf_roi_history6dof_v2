@@ -1,0 +1,86 @@
+{
+  "overall.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/overall.csv",
+    "sha256": "f997a3e4ed6d03a61d7c160c646ff116d2d362510c15d6f83c4d973fbf8b6098"
+  },
+  "paired_overall.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/paired_overall.csv",
+    "sha256": "9abc6434597e15a2e52c10634f68be7db053cd41a0e8d4ab156c3eb87c0e1ddb"
+  },
+  "paired_participant_overall.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/paired_participant_overall.csv",
+    "sha256": "c2b455fcea1b4045d98ee2c7e44fe9867d8d1c5704a829c5fd2d53b083172eb3"
+  },
+  "cohort_horizon.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/cohort_horizon.csv",
+    "sha256": "105218775aa6c0e74d08c60fe3b64981435f72fa585ced4916bb1099f467703b"
+  },
+  "paired_cohort_horizon.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/paired_cohort_horizon.csv",
+    "sha256": "9fa2f56b4819eede5b181f52e023d45ac0b1cd4e57edcd7255f330c97fee1642"
+  },
+  "support.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/support.csv",
+    "sha256": "16e94a3733a0cd9d879b595dac30f88a6a8fee3c06eace650d8702347985880c"
+  },
+  "report.json": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/report.json",
+    "sha256": "688354810f3277869aeb1e2bc89595d451da03ea4a61e3a944f1954318ba74e5"
+  },
+  "selection.json": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/linear_pipeline/selection.json",
+    "sha256": "9da1ff921e877effac573199aef48fbea36547560f6208a0299105870ff5e457"
+  },
+  "thresholds.json": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/thresholds.json",
+    "sha256": "4cf01524881ecbc48244562790820c64756ac2f13c3a761a90f9b682d2a65ebe"
+  },
+  "baf_and_regions_by_horizon.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9/test/baf_region_figures/baf_and_regions_by_horizon.csv",
+    "sha256": "e1631d7d69f68a978cd8ee341a6c0fb3d7d18234f1268bdcbfd644a2b44ab1c3"
+  },
+  "joint_baf_by_horizon.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/outputs_outside_replay_25hz/731c0c2712080d14/a5dbc6395a419f3e/joint_baf/motion/8ce2a971ef4a9e32552a9e91c2a83be8286ce76fc6b1339056d165750c68b56a/by_horizon.csv",
+    "sha256": "18b86b12a04cbe605790433b2de0bc07df99abe5738157e2515791ef8301f1fe"
+  },
+  "leadcue/cues.py": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/leadcue/cues.py",
+    "sha256": "1fca765012f713a0c1661661be2a1a6fd0c00e2d293ca4292cd152fbfb4c94ff"
+  },
+  "leadcue/report.py": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/leadcue/report.py",
+    "sha256": "cfa3592cc84bec1a76add1bc1db31e03c3eb5e78e83042b9688e06d44b3a839b"
+  },
+  "pose_fusion/features.py": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/pose_fusion/features.py",
+    "sha256": "9c2dfa3df99dd1a1b9d08be488438d5e8d96e7e48bb0d219e89748350a4ed77c"
+  },
+  "pose_fusion/report.py": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/pose_fusion/report.py",
+    "sha256": "d53fc3b90b6f6d094369543663568b6e4382474f1ae32aedd5d0ab17eb32be79"
+  },
+  "stream_pose/workflow.py": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project02_Nymeria_Regional_Context_25Hz/stream_pose/workflow.py",
+    "sha256": "af2dc8009c6b93a5f743974b17390f31f3ee8d8383487b72203252bf2a6086db"
+  },
+  "foot_onset_example.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project01_Nymeria_Data_and_Scene_25Hz/outputs_outside_replay_25hz/diagnostics/7537b8a440036926d0d0b2c59202d8f832a24a3d2002e9b2c136227abb00a0c0/upper_lower_onset_20230620_s1_alison_carter_act3_8fqa3z_seg001_tick14585_p85_floor0.1.csv",
+    "sha256": "91148e30d434d0bc370c0839219b990535d6d2a764bc4a10463b2de30ec365fe"
+  },
+  "streaming_fixed_lod_paired.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project04_Nymeria_Event_Timelines/outputs_five_frame/live_engine/b29066f8e6d3fb8cf198/report/paired.csv",
+    "sha256": "c4e37964f0a05ce4387c029763d43038f165f12e606d91315e197da7a4f866ae"
+  },
+  "streaming_joint_grid_paired.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project04_Nymeria_Event_Timelines/outputs_joint_grid/live_engine/5360ea89f8eff5218633ef4f/report/paired.csv",
+    "sha256": "e5106f9ee4983ab389386f8e6661b823ae5303bfae6d0c9f2a987e4f989907c7"
+  },
+  "scene_common_support_paired.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project05_Scene_Aware_Streaming/outputs_scene_aware/live_engine/0c1dd03983b67b85a767/report/common_support/9f0136943ce66dad/paired.csv",
+    "sha256": "7a9527fa8e39f3608c14a306961bb4ba9a4639d3f380f26527eb238ff2d248c8"
+  },
+  "scene_common_support_support.csv": {
+    "remote_path": "/home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project05_Scene_Aware_Streaming/outputs_scene_aware/live_engine/0c1dd03983b67b85a767/report/common_support/9f0136943ce66dad/support.csv",
+    "sha256": "4bf0a10ef2ce031165afabf3ad8241d774fc376d38260bf23ea4ed2bc9630638"
+  }
+}

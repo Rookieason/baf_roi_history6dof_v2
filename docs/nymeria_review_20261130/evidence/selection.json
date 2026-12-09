@@ -1,0 +1,23 @@
+{
+  "format": "project02-validation-selection-v1",
+  "study_id": "731c0c2712080d14690ce95b92fcbd57b20f8fae7cbe5b8256de97a4e58fe4d3",
+  "run_id": "a5dbc6395a419f3e",
+  "source_partition": "outside_replay_cuts",
+  "replay_cuts_sha256": "deda5ad53f305afaa483347183829f2132cdac38028d1a8be28528665ea89ee4",
+  "lead_dir": "lead_cue/92fcfa6903627dbf",
+  "fit_dir": "lead_cue/92fcfa6903627dbf/pose_fusion/a75b9f98928cdcf9",
+  "fit_sha256": "759771323595ca7514c85b5f546944fcde139a8847c732006600d0e7c5e44dc8",
+  "primary_variant": "body_no_corr",
+  "body_candidate": "body_no_corr",
+  "selection_split": "val",
+  "selection_metric": "pose_score_03",
+  "validation_scores": {
+    "hmd_adapter": 0.2529490651899939,
+    "head_only": 0.2081365087775662,
+    "upper_only": 0.2054916410918302,
+    "lower_only": 0.2075423651712582,
+    "body_no_corr": 0.204552369218256,
+    "body_full": 0.2049857936396069
+  },
+  "selection_id": "deaeac35692a93746adeb76955ed95d9b75ddfd2acf50c94d9b806ac1b75f156"
+}

@@ -1,0 +1,19 @@
+{
+  "identity": {
+    "role": "test",
+    "fixed_fit": "759771323595ca7514c85b5f546944fcde139a8847c732006600d0e7c5e44dc8",
+    "source_partition": "outside_replay_cuts",
+    "replay_cuts_sha256": "deda5ad53f305afaa483347183829f2132cdac38028d1a8be28528665ea89ee4",
+    "study_id": "731c0c2712080d14690ce95b92fcbd57b20f8fae7cbe5b8256de97a4e58fe4d3"
+  },
+  "files": {
+    "overall.csv": "f997a3e4ed6d03a61d7c160c646ff116d2d362510c15d6f83c4d973fbf8b6098",
+    "cohort_horizon.csv": "105218775aa6c0e74d08c60fe3b64981435f72fa585ced4916bb1099f467703b",
+    "participant_horizon.csv": "d54e338e1518e4a09342b3929e2e473e1145009ca5954d25e8d22c818f92549c",
+    "paired_cohort_horizon.csv": "9fa2f56b4819eede5b181f52e023d45ac0b1cd4e57edcd7255f330c97fee1642",
+    "paired_participant_horizon.csv": "dc48b126698a539cd51e950b3e24e941f591fcea63a050ba31d9877770fcf0d1",
+    "paired_overall.csv": "9abc6434597e15a2e52c10634f68be7db053cd41a0e8d4ab156c3eb87c0e1ddb",
+    "paired_participant_overall.csv": "c2b455fcea1b4045d98ee2c7e44fe9867d8d1c5704a829c5fd2d53b083172eb3",
+    "support.csv": "16e94a3733a0cd9d879b595dac30f88a6a8fee3c06eace650d8702347985880c"
+  }
+}

@@ -1,0 +1,624 @@
+Remote notebook: /home/tonic/Projects/NSTC/Jupyter/Adin/NYMERIA/StreamTest/Project01_Nymeria_Data_and_Scene_25Hz/02_Prepare_Pose_Windows_and_Train_Only_Velocities.ipynb
+
+MARKDOWN
+# Project01 · Prepare outside-cut pose windows and training-only velocities
+
+Each labeled example contains 25 consecutive observations and five future head poses at 40, 80, 120, 160 and 200 ms. The history, all labels and their native source measurements must fit inside the same outside fragment. Only TRAIN produces body-velocity files.
+
+CODE
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+from nymeria01.io import config
+C = config("study_config.json")
+OUT = C["output_root"]
+import numpy as np
+from nymeria01.checks import check_conventions
+from nymeria01.io import member, read_json
+from nymeria01.motion import prepare_motion, release_dir
+from nymeria01.examples import PoseStream, TrainingSegment
+from nymeria01.runtime import BODY21, REGIONS, SEGMENTS
+display(pd.Series(check_conventions(), name="analytic check"))
+
+SAVED TEXT OUTPUT
+known_motion                        2 m/s and 0.8 rad/s recovered
+clock           30 ms physical pair, held sample and 86 ms gap...
+region          opposing hand velocities cancel in the mean an...
+spatial         independent head/body placements and quaternio...
+Name: analytic check, dtype: object
+
+MARKDOWN
+## Prepare the active release
+
+For each of the 23 XSens segments, translation uses the displacement between consecutive selected observations divided by their measured source interval. Rotation uses the shortest relative quaternion rotation over the same interval. Regional targets include the centroid velocity, mean segment angular velocity and RMS member speeds. Tracking gaps, repeated readings and unsupported intervals have explicit masks. Each segment starts a new history.
+
+CODE
+motion = prepare_motion(C)
+folder = release_dir(OUT, "motion", motion["release"])
+train_index = read_json(folder / "training_index.json")
+table = pd.DataFrame(motion["segments"])
+display(table.groupby("split").agg(sequences=("sequence_id","nunique"), segments=("id","size"),
+        ticks=("ticks","sum"), causal_windows=("causal_windows","sum"),
+        labeled_windows=("supervised_windows","sum")).reset_index())
+display(pd.DataFrame([{"region": r, "XSens members": ", ".join(m)} for r,m in REGIONS.items()]))
+print("TRAIN auxiliary segments", len(train_index["segments"]))
+assert set(train_index["segments"]) == set(table.loc[table.split.eq("train"), "id"])
+
+SAVED TEXT OUTPUT
+Prepare motion: 100%|██████████| 30/30 [00:32<00:00,  1.07s/session]
+
+   split  sequences  segments   ticks  causal_windows  labeled_windows
+0   test          9        18  185943          182775           182685
+1  train         15        48  313759          297495           297302
+2    val          6        15  118294          117647           117582
+  region       XSens members
+0  upper  T8, L_Hand, R_Hand
+1  lower      L_Foot, R_Foot
+TRAIN auxiliary segments 48
+
+
+MARKDOWN
+## Inspect a training example and the matching inference call
+
+The first output below is exactly what a deployed encoder receives. The training reader additionally returns future head labels and privileged labels at the decision tick. Its default 21 body targets exclude the XSens head and neck. Set `include_xsens_head=True` for a separately labelled 23-segment control.
+
+CODE
+sample = next((r for r in motion["segments"] if r["split"] == "train" and r["supervised_windows"]), None)
+if sample is None:
+    print("This release has no TRAIN window with a complete history and all future labels.")
+else:
+    train = TrainingSegment(OUT, sample, train_index)
+    k = int(train.ticks[len(train.ticks)//2])
+    x, future, aux = train.at(k)
+    live = PoseStream(member(OUT, sample["poses"])).at(k)
+    for name in live:
+        np.testing.assert_array_equal(live[name], x[name])
+    print(sample["id"], "decision tick", k)
+    print("Inference tensors", {name: v.shape for name,v in live.items()})
+    print("Future head target", future.shape, "horizons (ms)", motion["horizons_ms"])
+    print("TRAIN auxiliary labels", {name:v.shape for name,v in aux.items()})
+    print("Point names used by default", train.point_names)
+    display(pd.DataFrame({"region": list(REGIONS), "valid": aux["region_valid"],
+                          "RMS linear speed (m/s)": aux["region_linear_rms_mps"],
+                          "RMS angular speed (rad/s)": aux["region_angular_rms_radps"]}))
+
+SAVED TEXT OUTPUT
+20230620_s1_alison_carter_act3_8fqa3z/seg000 decision tick 209
+Inference tensors {'hmd': (25, 7), 'body': (25, 5, 7)}
+Future head target (5, 7) horizons (ms) [40, 80, 120, 160, 200]
+TRAIN auxiliary labels {'point_valid': (21,), 'region_valid': (2,), 'point_linear_mps': (21, 3), 'point_angular_radps': (21, 3), 'region_linear_mps': (2, 3), 'region_angular_radps': (2, 3), 'region_linear_rms_mps': (2,), 'region_angular_rms_radps': (2,)}
+Point names used by default ['Pelvis', 'L5', 'L3', 'T12', 'T8', 'R_Shoulder', 'R_UpperArm', 'R_Forearm', 'R_Hand', 'L_Shoulder', 'L_UpperArm', 'L_Forearm', 'L_Hand', 'R_UpperLeg', 'R_LowerLeg', 'R_Foot', 'R_Toe', 'L_UpperLeg', 'L_LowerLeg', 'L_Foot', 'L_Toe']
+
+  region  valid  RMS linear speed (m/s)  RMS angular speed (rad/s)
+0  upper   True                0.844315                   3.185532
+1  lower   True                1.578802                   2.263457
+
+MARKDOWN
+## Inspect motion and coverage of the labels
+
+The plots show up to ten seconds of the selected TRAIN segment. Gaps are masked measurements. The table reports how many ticks support each segment label across the entire training release.
+
+CODE
+if train_index["segments"]:
+    totals = np.sum([s["point_valid_ticks"] for s in train_index["segments"].values()], axis=0)
+    display(pd.DataFrame({"segment": SEGMENTS, "valid TRAIN pairs": totals,
+                          "default body-only target": [i in BODY21 for i in range(len(SEGMENTS))]}))
+if sample is not None:
+    import matplotlib.pyplot as plt
+    a = train.aux
+    start = max(0, k - 125)
+    span = slice(start, min(start + 250, len(a["timecode_ns"])))
+    sec = (a["timecode_ns"][span] - a["timecode_ns"][0]) * 1e-9
+    fig, axes = plt.subplots(2, 1, sharex=True, figsize=(10, 4.8), constrained_layout=True)
+    for ax, name, units in zip(axes, ["region_linear_rms_mps","region_angular_rms_radps"], ["m/s","rad/s"]):
+        ax.plot(sec, a[name][span], label=list(REGIONS))
+        ax.set_ylabel(f"RMS speed ({units})")
+        ax.legend(loc="upper right")
+    axes[-1].set_xlabel("Seconds from segment start")
+    fig.suptitle(sample["id"])
+    plt.show()
+
+SAVED TEXT OUTPUT
+       segment  valid TRAIN pairs  default body-only target
+0       Pelvis             308248                      True
+1           L5             308248                      True
+2           L3             308248                      True
+3          T12             308248                      True
+4           T8             308248                      True
+5         Neck             308248                     False
+6         Head             308248                     False
+7   R_Shoulder             308248                      True
+8   R_UpperArm             308248                      True
+9    R_Forearm             308248                      True
+10      R_Hand             308248                      True
+11  L_Shoulder             308248                      True
+12  L_UpperArm             308248                      True
+13   L_Forearm             308248                      True
+14      L_Hand             308248                      True
+15  R_UpperLeg             308248                      True
+16  R_LowerLeg             308248                      True
+17      R_Foot             308248                      True
+18       R_Toe             308248                      True
+19  L_UpperLeg             308248                      True
+20  L_LowerLeg             308248                      True
+21      L_Foot             308248                      True
+22       L_Toe             308248                      True
+<Figure size 1000x480 with 2 Axes>
+
+MARKDOWN
+## Inspect the largest measured speeds
+
+These per-segment TRAIN summaries cover all supported point pairs. Use the session and segment ID to inspect unusually large motion or tracking jumps in the source data.
+
+CODE
+if train_index["segments"]:
+    summary = []
+    for part, entry in train_index["segments"].items():
+        values = entry["point_speed_summary"]
+        summary.append({"segment": part, "linear p99 (m/s)": values["point_linear_mps"]["p99"],
+                        "linear max (m/s)": values["point_linear_mps"]["max"],
+                        "angular p99 (rad/s)": values["point_angular_radps"]["p99"],
+                        "angular max (rad/s)": values["point_angular_radps"]["max"]})
+    display(pd.DataFrame(summary).sort_values("linear max (m/s)", ascending=False).head(20))
+
+SAVED TEXT OUTPUT
+                                          segment  linear p99 (m/s)  \
+28  20230821_s1_william_wilson_act1_mub6g0/seg001          1.618938   
+20  20230710_s0_barbara_norman_act3_1k3m8k/seg001          1.322199   
+19  20230710_s0_barbara_norman_act3_1k3m8k/seg000          2.043128   
+1    20230620_s1_alison_carter_act3_8fqa3z/seg001          2.431971   
+24     20230711_s1_maria_duran_act3_j2euoh/seg001          2.079886   
+23     20230711_s1_maria_duran_act3_j2euoh/seg000          2.259658   
+35    20231206_s0_david_morgan_act6_d2lv7e/seg000          1.364432   
+32  20231031_s1_eric_dickerson_act2_4si35n/seg000          1.809030   
+22     20230711_s1_maria_duran_act1_8ighm1/seg001          1.389819   
+37    20231219_s0_randall_love_act2_nwllyf/seg000          2.259410   
+10     20230621_s1_kevin_davis_act1_bn89qe/seg008          2.138617   
+2      20230621_s1_kevin_davis_act1_bn89qe/seg000          1.847350   
+36    20231206_s0_david_morgan_act6_d2lv7e/seg001          1.182237   
+31  20230821_s1_william_wilson_act1_mub6g0/seg004          2.484840   
+41    20231219_s0_randall_love_act2_nwllyf/seg007          1.350620   
+17   20230706_s0_breanna_reese_act0_cfg468/seg000          0.920354   
+27  20230821_s1_william_wilson_act1_mub6g0/seg000          1.694189   
+45    20231219_s0_randall_love_act2_nwllyf/seg011          1.835097   
+46   20231222_s0_denise_carter_act3_3itytl/seg000          1.012538   
+34  20231031_s1_eric_dickerson_act2_4si35n/seg004          1.892976   
+
+    linear max (m/s)  angular p99 (rad/s)  angular max (rad/s)  
+28          9.816363             5.707631            39.708098  
+20          8.102942             5.144570            32.412749  
+19          7.754307             6.657717            31.037524  
+1           5.704930             7.298510            19.052607  
+24          5.218561             5.751635            19.348562  
+23          4.823088             5.664888            43.724319  
+35          4.805427             4.192369            15.669229  
+32          4.784971             5.450951            22.435243  
+22          4.724368             3.811453            21.285160  
+37          4.669899             5.192594            17.391795  
+10          4.660927             7.489091            19.712894  
+2           4.606721             5.347085            18.540390  
+36          4.601185             4.174915            18.885531  
+31          4.472256             6.604459            32.922715  
+41          4.455046             3.398706            18.802393  
+17          4.399266             2.247442            44.564135  
+27          4.394157             5.875024            19.551885  
+45          4.368671             4.986737            14.932543  
+46          4.360942             3.390984            17.296731  
+34          4.341195             4.892678            22.702343  
+
+MARKDOWN
+## Find a TRAIN window with sustained ankle movement
+
+Scan all TRAIN segments and score each eligible 25-pose history by the larger of the two feet’s median linear speeds over its 24 intervals. The default selects an example at the 95th percentile. The distribution shows how common that score is among overlapping windows. The shaded history and displacement plot show what the trackers measured. Time zero is the decision tick.
+
+CODE
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from IPython.display import display
+from tqdm import tqdm
+from nymeria01.io import config, member, read_json
+from nymeria01.motion import current_motion
+from nymeria01.runtime import HISTORY, TRACKERS
+
+ANKLE_PERCENTILE = 95  # set to 99 for a rarer example, or 100 for the strongest
+
+
+def show_active_ankles(percentile):
+    if not 0 < percentile <= 100:
+        raise ValueError("Choose a percentile above 0 and at most 100.")
+    # Open the completed release so this cell can also run in a fresh kernel.
+    cfg = config("study_config.json")
+    root = cfg["output_root"]
+    motion_doc, release_folder = current_motion(cfg)
+    labels = read_json(release_folder / "training_index.json")
+    if labels["motion_release"] != motion_doc["release"]:
+        raise ValueError("The velocity labels and pose windows belong to different releases.")
+    foot_ids = [labels["point_order"].index(side) for side in ("L_Foot", "R_Foot")]
+    rows = {r["id"]: r for r in motion_doc["segments"] if r["split"] == "train"}
+    if set(rows) != set(labels["segments"]):
+        raise ValueError("The TRAIN segment list and velocity index differ.")
+
+    def foot_speeds(part):
+        with np.load(member(root, labels["segments"][part]["file"]), allow_pickle=False) as data:
+            valid = data["point_valid"][:, foot_ids]
+            vectors = data["point_linear_mps"][:, foot_ids].astype("float64")
+            return np.where(valid, np.linalg.norm(vectors, axis=-1), np.nan), data["timecode_ns"]
+
+    # A 25-pose history contains 24 internal velocity intervals. Both feet
+    # must have valid velocity measurements throughout that same history.
+    intervals = HISTORY - 1
+    candidates, support = [], []
+    for part, row in tqdm(sorted(rows.items()), desc="Scanning TRAIN ankles", unit="segment", leave=False):
+        speed, _ = foot_speeds(part)
+        with np.load(member(root, row["anchors"]), allow_pickle=False) as anchors:
+            ticks = anchors["supervised_ticks"]
+        rolling = pd.DataFrame(speed).rolling(intervals, min_periods=intervals).median()
+        medians = rolling.to_numpy()[ticks]
+        keep = np.isfinite(medians).all(axis=1)
+        scores = medians[keep].max(axis=1)
+        if scores.size:
+            candidates.append(pd.DataFrame({"segment": part, "tick": ticks[keep], "score": scores}))
+        support.append({"TRAIN segment": part, "pose windows": len(ticks), "scored windows": len(scores),
+                        "median score (m/s)": np.median(scores) if scores.size else np.nan,
+                        "p95 score (m/s)": np.percentile(scores, 95) if scores.size else np.nan})
+    display(pd.DataFrame(support))
+    if not candidates:
+        print("No TRAIN pose window has a complete set of valid velocity intervals for both feet.")
+        return
+    windows = pd.concat(candidates, ignore_index=True)
+    threshold = np.percentile(windows.score, percentile)
+    if windows.score.max() == 0:
+        print("All eligible histories have zero sustained-motion score. Brief motion can still be present.")
+        return
+    if threshold == 0:
+        print("The requested percentile is zero. Showing the strongest positive example available.")
+        threshold = windows.score.max()
+    # Smallest observed score at or above the requested percentile. Ties use segment ID and tick.
+    picked = windows.loc[windows.score >= threshold].sort_values(["score", "segment", "tick"]).iloc[0]
+    part, k = str(picked.segment), int(picked.tick)
+    speed, time_ns = foot_speeds(part)
+    start = k - intervals
+    foot_med = np.median(speed[start+1:k+1], axis=0)
+    foot_pose_ids = [list(TRACKERS).index(name) for name in ("left_ankle_proxy", "right_ankle_proxy")]
+    with np.load(member(root, rows[part]["poses"]), allow_pickle=False) as poses:
+        np.testing.assert_array_equal(time_ns, poses["timecode_ns"])
+        positions = poses["body_pose"][start:k+1, foot_pose_ids, :3].astype("float64")
+    rel_s = (time_ns - time_ns[k]) * 1e-9
+    context = slice(max(0, start - 50), min(len(time_ns), k + 51))
+    history = slice(start, k+1)
+    displacement = 100 * np.linalg.norm(positions - positions[:1], axis=-1)
+
+    print(f"{part} | decision tick {k} | {(time_ns[k]-time_ns[0])*1e-9:.2f} s from segment start")
+    print(f"{len(windows):,} scored TRAIN windows | selected score {picked.score:.3f} m/s")
+    display(pd.DataFrame({"ankle proxy": ["left", "right"], "median speed (m/s)": foot_med,
+                          "end displacement from history start (cm)": displacement[-1]}))
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4), constrained_layout=True)
+    ordered = np.sort(windows.score.to_numpy())
+    axes[0].plot(ordered, 100*np.arange(1, len(ordered)+1)/len(ordered), color="0.35")
+    axes[0].axvline(picked.score, color="tab:red", label="Selected example")
+    axes[0].set(xlabel="Faster foot’s median speed (m/s)", ylabel="TRAIN windows at or below (%)",
+                title="All scored training windows")
+    axes[0].legend()
+    for j, side in enumerate(("Left foot", "Right foot")):
+        axes[1].plot(rel_s[context], speed[context, j], label=side)
+        axes[2].plot(rel_s[history], displacement[:, j], label=side)
+    axes[1].axvspan(rel_s[start], 0, alpha=.12, color="tab:green", label="Scored history")
+    axes[1].axvline(0, color="0.3", lw=1)
+    axes[1].set(xlabel="Seconds relative to decision", ylabel="Linear speed (m/s)", title="Measured motion around decision")
+    axes[2].set(xlabel="Seconds relative to decision", ylabel="Distance from own starting point (cm)",
+                title="Ankle displacement within history")
+    for ax in axes[1:]:
+        ax.legend(fontsize=8)
+    fig.suptitle(f"{part}  ·  tick {k}")
+    directory = root / "diagnostics" / motion_doc["release"]
+    directory.mkdir(parents=True, exist_ok=True)
+    output = directory / f"ankle_motion_p{percentile:g}_tick{k}.png"
+    fig.savefig(output, dpi=160)
+    plt.show()
+    print("Figure", output)
+
+
+show_active_ankles(ANKLE_PERCENTILE)
+
+
+SAVED TEXT OUTPUT
+                                                                            
+                                    TRAIN segment  pose windows  \
+0    20230620_s1_alison_carter_act3_8fqa3z/seg000           371   
+1    20230620_s1_alison_carter_act3_8fqa3z/seg001         19140   
+2      20230621_s1_kevin_davis_act1_bn89qe/seg000          1301   
+3      20230621_s1_kevin_davis_act1_bn89qe/seg001           333   
+4      20230621_s1_kevin_davis_act1_bn89qe/seg002           163   
+5      20230621_s1_kevin_davis_act1_bn89qe/seg003          2320   
+6      20230621_s1_kevin_davis_act1_bn89qe/seg004          2106   
+7      20230621_s1_kevin_davis_act1_bn89qe/seg005          2696   
+8      20230621_s1_kevin_davis_act1_bn89qe/seg006           904   
+9      20230621_s1_kevin_davis_act1_bn89qe/seg007          1945   
+10     20230621_s1_kevin_davis_act1_bn89qe/seg008           404   
+11   20230628_s1_hayley_little_act4_0sndzh/seg000         12597   
+12   20230628_s1_hayley_little_act4_0sndzh/seg001          8233   
+13   20230630_s1_linda_coleman_act4_3yy1gt/seg000           526   
+14   20230630_s1_linda_coleman_act4_3yy1gt/seg001         20244   
+15     20230703_s0_tommy_ayala_act0_c07rbi/seg000          9325   
+16     20230703_s0_tommy_ayala_act0_c07rbi/seg001         11315   
+17   20230706_s0_breanna_reese_act0_cfg468/seg000          7929   
+18   20230706_s0_breanna_reese_act0_cfg468/seg001         17562   
+19  20230710_s0_barbara_norman_act3_1k3m8k/seg000          5385   
+20  20230710_s0_barbara_norman_act3_1k3m8k/seg001         16430   
+21     20230711_s1_maria_duran_act1_8ighm1/seg000          9992   
+22     20230711_s1_maria_duran_act1_8ighm1/seg001          9750   
+23     20230711_s1_maria_duran_act3_j2euoh/seg000         11833   
+24     20230711_s1_maria_duran_act3_j2euoh/seg001          8657   
+25      20230815_s1_lisa_colon_act2_2hyzau/seg000          1708   
+26      20230815_s1_lisa_colon_act2_2hyzau/seg001         18679   
+27  20230821_s1_william_wilson_act1_mub6g0/seg000          5709   
+28  20230821_s1_william_wilson_act1_mub6g0/seg001         14001   
+29  20230821_s1_william_wilson_act1_mub6g0/seg002           111   
+30  20230821_s1_william_wilson_act1_mub6g0/seg003            22   
+31  20230821_s1_william_wilson_act1_mub6g0/seg004           387   
+32  20231031_s1_eric_dickerson_act2_4si35n/seg000          9534   
+33  20231031_s1_eric_dickerson_act2_4si35n/seg001          4849   
+34  20231031_s1_eric_dickerson_act2_4si35n/seg004          6548   
+35    20231206_s0_david_morgan_act6_d2lv7e/seg000          2933   
+36    20231206_s0_david_morgan_act6_d2lv7e/seg001         17768   
+37    20231219_s0_randall_love_act2_nwllyf/seg000          3170   
+38    20231219_s0_randall_love_act2_nwllyf/seg001           625   
+39    20231219_s0_randall_love_act2_nwllyf/seg003            72   
+40    20231219_s0_randall_love_act2_nwllyf/seg005           638   
+41    20231219_s0_randall_love_act2_nwllyf/seg007          1113   
+42    20231219_s0_randall_love_act2_nwllyf/seg008           796   
+43    20231219_s0_randall_love_act2_nwllyf/seg009           167   
+44    20231219_s0_randall_love_act2_nwllyf/seg010          5937   
+45    20231219_s0_randall_love_act2_nwllyf/seg011          1016   
+46   20231222_s0_denise_carter_act3_3itytl/seg000         12316   
+47   20231222_s0_denise_carter_act3_3itytl/seg001          7742   
+
+    scored windows  median score (m/s)  p95 score (m/s)  
+0              371            0.478769         1.239546  
+1            19140            0.792630         1.591794  
+2             1301            0.003319         0.861814  
+3              333            0.347454         0.723722  
+4              163            0.367960         0.795366  
+5             2320            0.388261         0.929319  
+6             2106            0.396993         1.006607  
+7             2696            0.427855         0.993453  
+8              904            0.407112         1.042906  
+9             1945            0.385733         0.953728  
+10             404            0.412520         0.725859  
+11           12597            0.044120         0.828561  
+12            8233            0.013092         0.137893  
+13             526            0.023626         0.615360  
+14           20244            0.032885         0.782550  
+15            9325            0.008551         0.119503  
+16           11315            0.014357         0.042176  
+17            7929            0.014208         0.152731  
+18           17562            0.014935         0.091887  
+19            5385            0.092973         0.813010  
+20           16430            0.014132         0.498096  
+21            9992            0.002946         0.931802  
+22            9750            0.009056         1.087433  
+23           11833            0.451664         1.474037  
+24            8657            0.334430         1.425475  
+25            1708            0.217785         0.824711  
+26           18679            0.606193         1.595521  
+27            5709            0.043293         1.067223  
+28           14001            0.027784         0.711946  
+29             111            0.058680         0.324820  
+30              22            0.126143         0.134044  
+31             387            0.295156         0.933082  
+32            9534            0.056813         1.360583  
+33            4849            0.199117         1.157592  
+34            6548            0.112600         1.411827  
+35            2933            0.005753         0.866705  
+36           17768            0.008633         0.718200  
+37            3170            0.228360         1.127816  
+38             625            0.114834         0.929376  
+39              72            0.001157         0.001833  
+40             638            0.001414         0.007629  
+41            1113            0.000871         0.002078  
+42             796            0.001392         0.006420  
+43             167            0.000606         0.008225  
+44            5937            0.002619         0.884991  
+45            1016            0.044319         1.136742  
+46           12316            0.002593         0.198748  
+47            7742            0.004487         0.404510  
+20230711_s1_maria_duran_act1_8ighm1/seg000 | decision tick 3554 | 142.16 s from segment start
+297,302 scored TRAIN windows | selected score 1.217 m/s
+
+  ankle proxy  median speed (m/s)  end displacement from history start (cm)
+0        left            1.216754                                 99.999917
+1       right            0.071043                                 12.271072
+<Figure size 1500x400 with 3 Axes>
+Figure /home/tonic/Projects/NSTC/EXTRA-DISC/Jupyter/Adin/NYMERIA/StreamTest/Project01_Nymeria_Data_and_Scene_25Hz/outputs_outside_replay_25hz/diagnostics/7537b8a440036926d0d0b2c59202d8f832a24a3d2002e9b2c136227abb00a0c0/ankle_motion_p95_tick3554.png
+
+
+MARKDOWN
+# Compare upper and lower body from one second before to one second after ankle movement
+Zero marks the first crossing of the active speed threshold after a quiet period. The same foot must stay above the threshold for five measurements. Event rank uses only foot speed. Change EVENT_RANK to inspect another event.
+
+The three panels share the same 51 timestamps and speed scale. Regional curves show the root mean square of the individual landmark speeds. These are world-frame speeds, so walking can raise both curves together. The second after the crossing is for retrospective inspection.
+
+CODE
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from tqdm import tqdm
+from scipy.spatial.transform import Rotation
+from nymeria01.io import config, member, read_json
+from nymeria01.motion import current_motion
+
+EVENT_RANK = 1              # 1 = strongest qualifying event; try 2 or 3 for other examples
+ACTIVE_PERCENTILE = 85      # percentile of the faster foot's valid TRAIN speeds
+MIN_ACTIVE_MPS = 0.10       # minimum threshold for this descriptive plot (m/s)
+
+
+def foot_motion_onsets(speeds, high):
+    """Find a sustained crossing after a quiet period, with complete ±1 s support."""
+    fast = speeds[:, 3:].max(axis=1)
+    crossings = np.flatnonzero((fast[:-1] < high) & (fast[1:] >= high)) + 1
+    for k in crossings:
+        if k < 25 or k + 25 >= len(fast):
+            continue
+        if not np.isfinite(speeds[k-25:k+26]).all():
+            continue
+        # In the prior second, both feet must have been quiet for five consecutive ticks.
+        prior = fast[k-25:k]
+        quiet = np.lib.stride_tricks.sliding_window_view(prior <= high * 0.60, 5)
+        ends = np.flatnonzero(quiet.all(axis=1)) + 5
+        if not len(ends) or np.any(prior[ends[-1]:] >= high):
+            continue
+        # The same foot must stay active for all five speed measurements.
+        foot_run = speeds[k:k+5, 3:]
+        sustained = (foot_run >= high).all(axis=0)
+        if sustained.any():
+            medians = np.where(sustained, np.median(foot_run, axis=0), -np.inf)
+            side = int(np.argmax(medians))
+            yield int(k), side, float(medians[side])
+
+
+def aligned_head_speeds(path, clock, ticks):
+    """Retrospective HMD reference, backward difference ending at each plotted tick."""
+    with np.load(path, allow_pickle=False) as data:
+        if not np.array_equal(data["timecode_ns"], clock):
+            raise ValueError("Head reference and body velocities have different timestamps.")
+        pose = data["head_pose"].astype(np.float64)
+        valid = data["target_valid"].astype(bool)
+        interpolated = data["interpolated"].astype(bool)
+    valid &= np.isfinite(pose).all(axis=1) & (np.linalg.norm(pose[:, 3:], axis=1) > 1e-8)
+    prev = np.maximum(ticks - 1, 0)
+    supported = (ticks > 0) & valid[prev] & valid[ticks]
+    translation = np.full(len(ticks), np.nan)
+    rotation = np.full(len(ticks), np.nan)
+    if supported.any():
+        a, b = prev[supported], ticks[supported]
+        dt_s = (clock[b] - clock[a]) / 1e9
+        translation[supported] = np.linalg.norm(pose[b, :3] - pose[a, :3], axis=1) / dt_s
+        relative = Rotation.from_quat(pose[b, 3:]) * Rotation.from_quat(pose[a, 3:]).inv()
+        rotation[supported] = np.degrees(relative.magnitude()) / dt_s
+    return translation, rotation, supported, supported & (interpolated[prev] | interpolated[ticks])
+
+
+def show_body_at_foot_onset(rank, percentile, min_speed):
+    if not isinstance(rank, int) or rank < 1 or not 0 < percentile < 100 or not min_speed > 0:
+        raise ValueError("Choose a positive integer rank, a percentile between 0 and 100, and a positive speed floor.")
+    cfg = config("study_config.json")
+    release, folder = current_motion(cfg)
+    index = read_json(folder / "training_index.json")
+    train_ids = sorted(row["id"] for row in release["segments"] if row["split"] == "train")
+    if index["motion_release"] != release["release"] or set(train_ids) != set(index["segments"]):
+        raise ValueError("The TRAIN velocity index does not match the prepared motion release.")
+    names = ("T8", "L_Hand", "R_Hand", "L_Foot", "R_Foot")
+    cols = [index["point_order"].index(n) for n in names]
+    segments, pooled = {}, []
+    for part in tqdm(train_ids, desc="Reading TRAIN body speeds", unit="segment", leave=False):
+        path = member(cfg["output_root"], index["segments"][part]["file"])
+        with np.load(path, allow_pickle=False) as data:
+            clock = data["timecode_ns"]
+            if not np.all(np.diff(clock) == 40_000_000):
+                raise ValueError(f"Expected a contiguous 25 Hz clock in {part}")
+            speed = np.linalg.norm(data["point_linear_mps"][:, cols, :], axis=2)
+            speed[~data["point_valid"][:, cols].astype(bool)] = np.nan
+        segments[part] = (clock, speed)
+        foot = speed[:, 3:].max(axis=1)
+        pooled.append(foot[np.isfinite(foot)])
+
+    if not any(len(v) for v in pooled):
+        print("No valid paired foot speeds in TRAIN.")
+        return
+    high = max(min_speed, float(np.percentile(np.concatenate(pooled), percentile)))
+    events = []
+    for part, (_, speed) in segments.items():
+        for k, side, score in foot_motion_onsets(speed, high):
+            events.append((score, part, k, side))
+    events.sort(key=lambda row: (-row[0], row[1], row[2]))
+    print(f"{len(events):,} qualifying TRAIN events across {len({row[1] for row in events})} segments "
+          f"| active ≥ {high:.3f} m/s | quiet ≤ {high * .60:.3f} m/s")
+    if not events:
+        print("No crossing met the quiet, sustained-motion, and complete two-second window criteria.")
+        return
+    if rank > len(events):
+        raise ValueError(f"Choose EVENT_RANK between 1 and {len(events)}.")
+    score, part, k, side = events[rank - 1]
+    clock, speed = segments[part]
+    ticks = np.arange(k - 25, k + 26)
+    seconds = (clock[ticks] - clock[k]) / 1e9
+    points = speed[ticks].astype(float)
+    upper = np.sqrt(np.mean(points[:, :3]**2, axis=1))
+    lower = np.sqrt(np.mean(points[:, 3:]**2, axis=1))
+    foot_name = ("Left foot", "Right foot")[side]
+
+    record = next(row for row in release["segments"] if row["id"] == part)
+    head_path = member(cfg["output_root"], record["head_targets"])
+    translation, rotation, head_valid, head_interp = aligned_head_speeds(head_path, clock, ticks)
+
+    fig, axes = plt.subplots(4, 1, figsize=(11, 9.5), sharex=True, constrained_layout=True)
+    panels = [
+        ([(upper, "Upper · chest and hands", "#285a9f"), (lower, "Lower · feet", "#b34f13")], "Regional RMS speed"),
+        ([(points[:, 0], "Chest", "#383838"), (points[:, 1], "Left hand", "#2864aa"),
+          (points[:, 2], "Right hand", "#8053a0")], "Upper-body landmarks"),
+        ([(points[:, 3], "Left foot", "#b34f13"), (points[:, 4], "Right foot", "#168175")], "Lower-body landmarks")
+    ]
+    for ax, (traces, title) in zip(axes[:3], panels):
+        for values, label, color in traces:
+            ax.plot(seconds, values, label=label, color=color, lw=2)
+        ax.axvline(0, color="0.2", lw=1, ls="--")
+        ax.set(xlim=(-1, 1), ylim=(0, 1.12 * points.max()), ylabel="Speed (m/s)", title=title)
+        ax.grid(axis="y", alpha=.18)
+    axes[2].axhline(high, color="0.40", ls=":", lw=1, label="Active threshold")
+    axes[2].plot(0, points[25, 3 + side], "o", color=("#b34f13", "#168175")[side], ms=6)
+    for ax in axes[:3]:
+        ax.legend(loc="upper right", ncol=3, fontsize=8)
+    head = axes[3]
+    angular = head.twinx()
+    trans_color, rot_color = "#135e80", "#a1456d"
+    t_line, = head.plot(seconds, translation, color=trans_color, lw=2, label="Translation")
+    r_line, = angular.plot(seconds, rotation, color=rot_color, lw=2, ls="-.", label="Rotation")
+    head.axvline(0, color="0.2", lw=1, ls="--")
+    head.set_title("Head motion · HMD reference")
+    head.set_ylabel("Translation (m/s)", color=trans_color)
+    angular.set_ylabel("Rotation (°/s)", color=rot_color)
+    for axis, color in ((head, trans_color), (angular, rot_color)):
+        axis.tick_params(axis="y", colors=color)
+        axis.set_ylim(bottom=0)
+    head.grid(axis="y", alpha=.18)
+    head.legend(handles=[t_line, r_line], loc="upper right", ncol=2, fontsize=8)
+    if not head_valid.any():
+        head.text(0.5, 0.45, "No valid HMD pose pairs in this window", transform=head.transAxes, ha="center")
+    head.set(xlabel="Seconds from sustained foot-speed crossing", xticks=np.arange(-1, 1.01, .25))
+    fig.suptitle(f"{part} · tick {k} · {foot_name.lower()} crosses at 0 s\n"
+                 f"TRAIN event {rank} of {len(events)} · five-tick median {score:.2f} m/s")
+    out = cfg["output_root"] / "diagnostics" / release["release"]
+    out.mkdir(parents=True, exist_ok=True)
+    stem = f"upper_lower_onset_{part.replace('/', '_')}_tick{k}_p{percentile:g}_floor{min_speed:g}"
+    fig.savefig(out / f"{stem}.png", dpi=160)
+    fig_data = pd.DataFrame(points, columns=[f"{name}_mps" for name in names])
+    fig_data.insert(0, "relative_s", seconds)
+    fig_data.insert(0, "timecode_ns", clock[ticks])
+    fig_data.insert(0, "tick", ticks)
+    fig_data = fig_data.assign(upper_rms_mps=upper, lower_rms_mps=lower, segment=part,
+                               onset_tick=k, qualifying_foot=foot_name, active_threshold_mps=high)
+    fig_data = fig_data.assign(head_translation_speed_mps=translation, head_rotation_speed_deg_s=rotation,
+                               head_pair_valid=head_valid, head_pair_uses_interpolation=head_interp)
+    fig_data.to_csv(out / f"{stem}.csv", index=False)
+    plt.show()
+    print(f"HMD reference support: {head_valid.sum()}/{len(ticks)} speed samples "
+          f"({head_interp.sum()} with an interpolated pose endpoint).")
+    print("Figure", out / f"{stem}.png")
+    print("Aligned samples", out / f"{stem}.csv")
+
+
+show_body_at_foot_onset(EVENT_RANK, ACTIVE_PERCENTILE, MIN_ACTIVE_MPS)
+
+
+SAVED TEXT OUTPUT
+                                                                                
+1,473 qualifying TRAIN events across 40 segments | active ≥ 1.073 m/s | quiet ≤ 0.644 m/s
+
+<Figure size 1100x950 with 5 Axes>
+HMD reference support: 51/51 speed samples (51 with an interpolated pose endpoint).
+Figure /home/tonic/Projects/NSTC/EXTRA-DISC/Jupyter/Adin/NYMERIA/StreamTest/Project01_Nymeria_Data_and_Scene_25Hz/outputs_outside_replay_25hz/diagnostics/7537b8a440036926d0d0b2c59202d8f832a24a3d2002e9b2c136227abb00a0c0/upper_lower_onset_20230620_s1_alison_carter_act3_8fqa3z_seg001_tick14585_p85_floor0.1.png
+Aligned samples /home/tonic/Projects/NSTC/EXTRA-DISC/Jupyter/Adin/NYMERIA/StreamTest/Project01_Nymeria_Data_and_Scene_25Hz/outputs_outside_replay_25hz/diagnostics/7537b8a440036926d0d0b2c59202d8f832a24a3d2002e9b2c136227abb00a0c0/upper_lower_onset_20230620_s1_alison_carter_act3_8fqa3z_seg001_tick14585_p85_floor0.1.csv

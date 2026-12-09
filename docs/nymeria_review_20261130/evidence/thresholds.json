@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "fit_role": "expert_fit",
+  "quantile": 0.75,
+  "high": {
+    "head_mps": 0.42151615023612976,
+    "head_radps": 0.7081687450408936,
+    "chest_mps": 0.3733024597167969,
+    "chest_radps": 0.7397710084915161,
+    "hand_mps": 0.6137551069259644,
+    "hand_radps": 2.811209201812744,
+    "foot_mps": 0.5551288723945618,
+    "foot_radps": 2.1247217655181885
+  },
+  "low_to_high_ratio": 0.6,
+  "confirmation_ticks": 2,
+  "recent_ticks": 5,
+  "sample_hz": 25,
+  "n_participants": 7,
+  "n_windows": 29587
+}

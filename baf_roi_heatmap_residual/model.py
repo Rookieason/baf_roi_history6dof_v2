@@ -189,6 +189,11 @@ class InternalResidualFusion(nn.Module):
         """
         return self.residual.is_zero()
 
+    def _check_context_batch(self, inputs, batch):
+        """Auxiliary-modality hook; subclasses can validate joint tensors here."""
+        if inputs['maps'].shape[0] != batch:
+            raise ValueError('RF and HMD batch sizes must match.')
+
     def _expert_step(self, name, pose, context, elapsed_s, available):
         expert = self.experts[name]
         if name == 'focused':
@@ -248,8 +253,7 @@ class InternalResidualFusion(nn.Module):
         if (alpha.shape != (batch,) or available.shape != (batch,)
                 or not torch.isfinite(alpha).all() or not ((alpha >= 0) & (alpha <= 1)).all()):
             raise ValueError('Need one finite observed alpha in [0,1] and RF availability per history.')
-        if inputs['maps'].shape[0] != batch:
-            raise ValueError('RF and HMD batch sizes must match.')
+        self._check_context_batch(inputs, batch)
         if self.config.modality == 'hmd':
             available = torch.ones_like(available)
         context = self.residual.encode(inputs)  # Exactly once per observed origin.
